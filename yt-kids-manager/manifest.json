@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kids Approved Videos",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "View, add, remove and refresh approved videos on your YouTube Kids profiles.",
   "minimum_chrome_version": "111",
   "permissions": ["scripting", "storage"],

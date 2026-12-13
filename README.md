@@ -1,5 +1,13 @@
 # Kids Approved Videos (MVP)
 
+A Chrome extension for parents to manage the approved videos on their kids' YouTube Kids profiles.
+
+![The video grid on the left, with the add box, channels and watch history results on the right](docs/screenshot.png)
+
+*Shown with made-up demo data.*
+
+## Set up
+
 1. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose the `yt-kids-manager` folder.
 3. Click the extension's toolbar icon. The app opens in a tab, and works through a Family Center tab

@@ -37,10 +37,10 @@
   #videos { margin-left: -8px; } /* the padding leaves room for the outline of a ticked video */
   aside > section + section { margin-top: 24px; }
 
-  #batch { position: sticky; top: 0; z-index: 1; background: Canvas; justify-content: space-between; padding-bottom: 8px; margin: 0; }
+  #batch { position: sticky; top: 0; z-index: 1; background: Canvas; justify-content: space-between; padding-bottom: 2px; margin: 0; }
   #batch label { display: flex; gap: 8px; align-items: center; }
-  #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 24px 16px; }
-  #list li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+  #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 24px 16px; padding-top: 6px; }
+  #list li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; align-content: start; }
   .thumb { grid-column: 1 / -1; display: block; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--line); }
   .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
   #list input { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; cursor: pointer; }
