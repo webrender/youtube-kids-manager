@@ -20,12 +20,14 @@ The API is unofficial and undocumented, so YouTube can change or break it at any
 
 ## What it does
 
-- **Add a video or channel** by pasting its link. A channel is not approved itself: 5 random videos from its
-  60 most popular are, and the whole list is then shuffled so they are mixed in. Shorts, live streams and
+- **Add a video or channel** by pasting its link. A channel is not approved itself: random videos from its
+  60 most popular are (5 unless you change it), and the whole list is then shuffled so they are mixed in. Shorts, live streams and
   members-only videos are left out.
+- **Choose how many videos each channel gets**, from 1 to 30. The number beside a channel takes effect at the next
+  refresh. **Videos from each new channel** sets the number for channels you add from then on.
 - **Kids' channels you've watched** reads the parent account's own watch history, keeps the videos YouTube marks
   as made for kids, and ranks their channels. Nothing from the history is saved.
-- **Refresh videos** swaps each channel's videos for 5 new ones (never any from the last set, nor any you removed
+- **Refresh videos** swaps each channel's videos for new ones (never any from the last set, nor any you removed
   by hand), then removes and re-adds every approved video in a random order. Videos you added yourself stay.
   If this or adding a channel is interrupted, the button becomes **Finish refresh**.
 

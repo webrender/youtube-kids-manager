@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const CHUNK = 20; // videos removed per request
-const PICKS = 5; // random popular videos per channel
+const DEFAULT_SIZE = 5; // random popular videos per channel, until the parent picks another number
+const MAX_SIZE = 30; // half of the 60 popular videos we read, so a refresh can still find a whole new set
 const info = new Map();
 const selected = new Set();
 let ids = [];
@@ -10,10 +11,11 @@ let watched = null; // made-for-kids channels found in the watch history, most w
 let refreshing = false;
 
 // Saved in this browser for each profile:
-//   channels: [{ id, name, picks: the last set added, skip: picks the parent removed by hand }]
+//   channels: [{ id, name, size: how many videos it gets, picks: the last set added, skip: picks the parent removed by hand }]
+//   size: how many videos a newly added channel gets
 //   order: the list in the order shown here (YouTube returns it sorted by video ID, which says nothing)
 //   pending: a refresh or channel add that has started but not finished: { remove, order, done, notes }
-const emptyState = () => ({ channels: [], order: [], pending: null });
+const emptyState = () => ({ channels: [], size: DEFAULT_SIZE, order: [], pending: null });
 let state = emptyState();
 const save = () => chrome.storage.local.set({ ['kid:' + loadedKid]: state });
 
@@ -166,6 +168,7 @@ async function load() {
   const list = await getVideoIds(kid);
   const key = 'kid:' + kid;
   state = { ...emptyState(), ...(await chrome.storage.local.get(key))[key] };
+  for (const c of state.channels) c.size ??= DEFAULT_SIZE; // saved before channels had their own number
   loadedKid = kid;
   await show(list);
   status(state.pending
@@ -240,7 +243,7 @@ $('all').onchange = e => {
   updateBatch();
 };
 
-// ---- Channels: each one puts PICKS random popular videos in the approved list ----
+// ---- Channels: each one puts its own number of random popular videos in the approved list ----
 
 function channelRow(id, name, detail, action) {
   const li = document.createElement('li');
@@ -252,26 +255,43 @@ function channelRow(id, name, detail, action) {
   return li;
 }
 
+function sizeSelect(select, size, onPick) {
+  select.replaceChildren(...Array.from({ length: MAX_SIZE }, (_, i) => new Option(i + 1)));
+  select.value = size;
+  select.onchange = () => { onPick(Number(select.value)); if (loadedKid) save(); };
+}
+
 function renderChannels() {
+  sizeSelect($('newSize'), state.size, n => { state.size = n; renderWatched(); });
   $('noChannels').hidden = state.channels.length > 0;
   $('channels').replaceChildren(...state.channels.map(c => {
     const btn = document.createElement('button');
     btn.type = 'button';
     const here = c.picks.filter(id => ids.includes(id)).length;
     confirmable(btn, () => 'Remove', () => `Remove it and ${plural(here, 'video')}?`, () => removeChannel(c));
-    return channelRow(c.id, c.name, `${plural(here, 'video')} in the approved list`, btn);
+    const size = document.createElement('select');
+    size.setAttribute('aria-label', `Number of videos from ${c.name}`);
+    const detail = () => (c.size === c.picks.length
+      ? `${plural(here, 'video')} in the approved list`
+      : `${plural(here, 'video')} now, ${c.size} after the next refresh`);
+    const li = channelRow(c.id, c.name, detail(), btn);
+    sizeSelect(size, c.size, n => { c.size = n; li.querySelector('small').textContent = detail(); });
+    btn.before(size);
+    return li;
   }));
 }
 
 // Random popular videos that are not approved already, not in the last set, and not removed by the parent.
 function choose(channel, popular, taken) {
   const fresh = popular.filter(v => !taken.has(v.id) && !channel.picks.includes(v.id) && !channel.skip.includes(v.id));
-  return shuffle(fresh).slice(0, PICKS).map(v => {
+  return shuffle(fresh).slice(0, channel.size).map(v => {
     taken.add(v.id);
     info.set(v.id, { title: v.title, channel: channel.name });
     return v.id;
   });
 }
+
+const shortOf = (c, picks) => `"${c.name}" only had ${plural(picks.length, 'new video')}.`;
 
 function addChannel(getId) {
   if (!loadedKid) return status('The list has not loaded yet. Press Reload first.', true);
@@ -279,7 +299,7 @@ function addChannel(getId) {
     const id = await getId();
     if (state.channels.some(c => c.id === id)) throw new Error('That channel is already added.');
     const { name, videos } = await getPopular(id);
-    const channel = { id, name, picks: [], skip: [] };
+    const channel = { id, name, size: state.size, picks: [], skip: [] };
     const approved = await getVideoIds(loadedKid);
     channel.picks = choose(channel, videos, new Set([...approved, ...(state.pending?.order || [])]));
     if (!channel.picks.length) throw new Error(`"${name}" has no popular videos that aren't already approved.`);
@@ -288,6 +308,7 @@ function addChannel(getId) {
     const p = state.pending;
     if (p) p.order = [...p.order.slice(0, p.done), ...shuffle([...p.order.slice(p.done), ...channel.picks])];
     else state.pending = { remove: [], order: shuffle([...approved, ...channel.picks]), done: 0, notes: [] };
+    if (channel.picks.length < channel.size) state.pending.notes.push(shortOf(channel, channel.picks));
     await save();
     await applyPending(list => {
       const added = channel.picks.filter(v => list.includes(v)).length;
@@ -332,7 +353,7 @@ async function planRefresh() {
       continue;
     }
     if (!picks.length) { notes.push(`"${c.name}" has no new popular videos, so its old ones stay.`); continue; }
-    if (picks.length < PICKS) notes.push(`"${c.name}" only had ${plural(picks.length, 'new video')}.`);
+    if (picks.length < c.size) notes.push(shortOf(c, picks));
     remove.push(...c.picks);
     sets.set(c, picks);
   }
@@ -417,7 +438,7 @@ function renderWatched() {
     } else {
       action = document.createElement('button');
       action.type = 'button';
-      action.textContent = `Add ${PICKS} videos`;
+      action.textContent = `Add ${plural(state.size, 'video')}`;
       action.onclick = () => addChannel(async () => c.id);
     }
     return channelRow(c.id, c.name, `Watched ${plural(c.plays, 'time')}, ${plural(c.videos.size, 'different video')}`, action);

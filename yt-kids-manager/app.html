@@ -55,7 +55,8 @@
   aside li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   aside li div small { display: block; }
   aside li a { color: inherit; }
-  aside li button { padding: 6px 10px; font-size: 13px; }
+  aside li button, aside li select, #newSize { padding: 6px 10px; font-size: 13px; }
+  #newSizeRow { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 
   @media (max-width: 860px) {
     /* One column, so here the page itself is the only thing that scrolls. */
@@ -98,11 +99,12 @@
           <input id="link" placeholder="Paste a YouTube link" aria-label="YouTube video or channel link" autocomplete="off">
           <button class="primary" type="submit">Add</button>
         </form>
+        <label id="newSizeRow">Videos from each new channel <select id="newSize"></select></label>
       </section>
 
       <section>
         <div class="bar"><h2>Channels</h2></div>
-        <p id="noChannels" class="hint">No channels yet. Adding one approves 5 random videos from its most popular, and Refresh videos swaps them for 5 new ones.</p>
+        <p id="noChannels" class="hint">No channels yet. Adding one approves random videos from its most popular, and Refresh videos swaps them for new ones.</p>
         <ul id="channels"></ul>
       </section>
 
