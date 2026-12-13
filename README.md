@@ -1,0 +1,24 @@
+# Kids Approved Videos (MVP)
+
+1. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose the `yt-kids-manager` folder.
+3. Click the extension's toolbar icon. The app opens in a tab, and works through a Family Center tab
+   (one you already have open, or a pinned one it opens).
+
+You must be signed in at families.youtube.com with the parent account. No cookies or tokens are stored.
+The API is unofficial and undocumented, so YouTube can change or break it at any time.
+
+## What it does
+
+- **Add a video or channel** by pasting its link. A channel is not approved itself: 5 random videos from its
+  60 most popular are, and the whole list is then shuffled so they are mixed in. Shorts, live streams and
+  members-only videos are left out.
+- **Kids' channels you've watched** reads the parent account's own watch history, keeps the videos YouTube marks
+  as made for kids, and ranks their channels. Nothing from the history is saved.
+- **Refresh videos** swaps each channel's videos for 5 new ones (never any from the last set, nor any you removed
+  by hand), then removes and re-adds every approved video in a random order. Videos you added yourself stay.
+  If this or adding a channel is interrupted, the button becomes **Finish refresh**.
+
+Channels, their current videos and the order are kept in this browser (`chrome.storage.local`), so use the
+extension in one Chrome profile. Removing the extension forgets them; the approved videos stay approved.
+YouTube does not report the order the YouTube Kids app uses, so the app may not follow this one.
