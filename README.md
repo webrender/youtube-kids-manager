@@ -8,9 +8,11 @@ A Chrome extension for parents to manage the approved videos on their kids' YouT
 
 ## Set up
 
-1. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and choose the `yt-kids-manager` folder.
-3. Click the extension's toolbar icon. The app opens in a tab, and works through a Family Center tab
+1. [Download the zip](https://github.com/webrender/youtube-kids-manager/archive/refs/heads/main.zip) and extract it
+   somewhere you'll keep it. Chrome runs the extension from that folder.
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `yt-kids-manager` folder inside the extracted folder.
+4. Click the extension's toolbar icon. The app opens in a tab, and works through a Family Center tab
    (one you already have open, or a pinned one it opens).
 
 You must be signed in at families.youtube.com with the parent account. No cookies or tokens are stored.
