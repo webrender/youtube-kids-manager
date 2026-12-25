@@ -58,6 +58,14 @@
   aside li button, aside li select, #newSize { padding: 6px 10px; font-size: 13px; }
   #newSizeRow { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
 
+  .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #wholeChannels { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  #wholeChannels li { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+  #wholeChannels img { width: 56px; height: 56px; border-radius: 50%; background: var(--line); object-fit: cover; }
+  #wholeChannels div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #wholeChannels small { display: block; }
+  #wholeChannels a { color: inherit; font-weight: 500; }
+
   @media (max-width: 860px) {
     /* One column, so here the page itself is the only thing that scrolls. */
     body { display: block; height: auto; padding: 16px; }
@@ -84,12 +92,22 @@
   <p id="status" role="status"></p>
 
   <main>
-    <section id="videos" aria-label="Videos">
+    <section id="videos" aria-label="Approved content">
+      <div class="bar">
+        <button id="tabVideos" class="tab" type="button" aria-pressed="true">Videos</button>
+        <button id="tabChannels" class="tab" type="button" aria-pressed="false">Approved channels</button>
+      </div>
+      <div id="channelPane" hidden>
+        <p id="noWhole" class="hint">No whole channels are approved yet. Paste a channel link under "Whole channels".</p>
+        <ul id="wholeChannels"></ul>
+      </div>
+      <div id="videoPane">
       <div id="batch" class="bar" hidden>
         <label><input id="all" type="checkbox"> Select all</label>
         <button id="removeSelected" type="button">Remove selected</button>
       </div>
       <ul id="list"></ul>
+      </div>
     </section>
 
     <aside>
@@ -100,6 +118,15 @@
           <button class="primary" type="submit">Add</button>
         </form>
         <label id="newSizeRow">Videos from each new channel <select id="newSize"></select></label>
+      </section>
+
+      <section>
+        <div class="bar"><h2>Whole channels</h2></div>
+        <form id="addWhole">
+          <input id="wholeLink" placeholder="Paste a channel link" aria-label="Channel to approve as a whole" autocomplete="off">
+          <button class="primary" type="submit">Approve</button>
+        </form>
+        <p class="hint">Approves the channel itself. A channel that YouTube Kids does not carry may show nothing.</p>
       </section>
 
       <section>

@@ -28,7 +28,7 @@ function status(text, isError = false) {
 // One operation at a time; everything is disabled while it runs.
 async function run(message, work, line = 'status') {
   statusLine = line;
-  const controls = () => document.querySelectorAll('button, select, input');
+  const controls = () => document.querySelectorAll('button:not(.tab), select, input'); // tabs only look, so stay usable
   controls().forEach(c => (c.disabled = true));
   status(message);
   try {
@@ -126,6 +126,7 @@ function row(id) {
 function updateBatch() {
   resetBatch();
   $('batch').hidden = !ids.length;
+  $('tabVideos').textContent = `Videos (${ids.length})`;
   $('removeSelected').disabled = !selected.size;
   $('all').checked = ids.length > 0 && selected.size === ids.length;
   $('all').indeterminate = selected.size > 0 && selected.size < ids.length;
@@ -161,6 +162,8 @@ async function load() {
   state = emptyState();
   selected.clear();
   render();
+  $('wholeChannels').replaceChildren();
+  countWhole(null);
   const p = profiles.find(x => x.id === kid);
   $('notice').hidden = p.approvedOnly;
   $('notice').textContent = p.approvedOnly ? '' : `${p.name}'s YouTube Kids is set to "${p.setting}", not approved content only, `
@@ -171,6 +174,7 @@ async function load() {
   for (const c of state.channels) c.size ??= DEFAULT_SIZE; // saved before channels had their own number
   loadedKid = kid;
   await show(list);
+  await showWhole();
   status(state.pending
     ? `The last shuffle did not finish. Press "Finish refresh" to complete it. ${count()}`
     : count());
@@ -332,6 +336,78 @@ function removeChannel(channel) {
     status(`Removed "${channel.name}" and ${plural(here.length, 'video')}. ${count()}`);
   });
 }
+
+// ---- Whole channels: the channel itself is approved, like "+" in the YouTube Kids app ----
+
+const channelInfos = new Map();
+
+async function channelInfo(id) {
+  if (!channelInfos.has(id)) {
+    try {
+      const meta = (await api('browse', { browseId: id }, { web: 'public' })).metadata?.channelMetadataRenderer;
+      channelInfos.set(id, { name: meta?.title || id, avatar: meta?.avatar?.thumbnails?.[0]?.url || '' });
+    } catch { return { name: id, avatar: '' }; }
+  }
+  return channelInfos.get(id);
+}
+
+function countWhole(n) {
+  $('tabChannels').textContent = n === null ? 'Approved channels' : `Approved channels (${n})`;
+  $('noWhole').hidden = n !== 0;
+}
+
+async function showWhole() {
+  const approved = await getApprovedChannels(loadedKid);
+  countWhole(approved.length);
+  const rows = approved.map(id => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    confirmable(btn, () => 'Remove', () => 'Really remove?', () => removeWhole(id));
+    const li = channelRow(id, id, 'Whole channel', btn);
+    const img = document.createElement('img');
+    img.alt = '';
+    li.prepend(img);
+    channelInfo(id).then(c => {
+      li.querySelector('a').textContent = c.name;
+      if (c.avatar) img.src = c.avatar;
+    });
+    return li;
+  });
+  $('wholeChannels').replaceChildren(...rows);
+}
+
+function showTab(channels) {
+  $('channelPane').hidden = !channels;
+  $('videoPane').hidden = channels;
+  $('tabChannels').setAttribute('aria-pressed', String(channels));
+  $('tabVideos').setAttribute('aria-pressed', String(!channels));
+}
+$('tabVideos').onclick = () => showTab(false);
+$('tabChannels').onclick = () => showTab(true);
+
+function removeWhole(id) {
+  return run('Removing the channel…', async () => {
+    await setChannelApproval(loadedKid, id, false);
+    await showWhole();
+    status('Removed the channel.');
+  });
+}
+
+$('addWhole').onsubmit = e => {
+  e.preventDefault();
+  const url = parseChannel($('wholeLink').value);
+  if (!loadedKid) return status('The list has not loaded yet. Press Reload first.', true);
+  if (!url) return status("That doesn't look like a YouTube channel link.", true);
+  run('Approving the channel…', async () => {
+    const id = await findChannelId(url);
+    if ((await getApprovedChannels(loadedKid)).includes(id)) throw new Error('That channel is already approved.');
+    await setChannelApproval(loadedKid, id, true);
+    $('wholeLink').value = '';
+    await showWhole();
+    showTab(true);
+    status(`Approved "${(await channelInfo(id)).name}". Check it on your child's device (restart YouTube Kids first).`);
+  });
+};
 
 // ---- Refresh videos ----
 

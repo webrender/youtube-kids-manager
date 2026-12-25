@@ -146,6 +146,23 @@ async function getVideoIds(kidGaiaId) {
   return (r.approvedContentItems || []).map(x => x.encryptedVideoId).filter(Boolean);
 }
 
+// Channels approved as a whole. The list records one as {"externalChannelId": "UC..."}.
+async function getApprovedChannels(kidGaiaId) {
+  const r = await api('kids/get_parent_approved_content', { kidGaiaId });
+  return (r.approvedContentItems || []).map(x => x.externalChannelId).filter(Boolean);
+}
+
+async function setChannelApproval(kidGaiaId, channelId, approved) {
+  await api('kids/update_parent_approved_content',
+    { kidGaiaId, [approved ? 'addedItems' : 'removedItems']: [{ externalChannelId: channelId }] });
+  // A 200 does not prove the change was applied, so re-read.
+  for (let i = 0; i < 10; i++) {
+    await sleep(1500);
+    if ((await getApprovedChannels(kidGaiaId)).includes(channelId) === approved) return;
+  }
+  throw new Error('YouTube accepted the request, but the list did not change.');
+}
+
 // Sends the change without checking that it was applied.
 function sendChange(kidGaiaId, videoIds, adding) {
   const item = videoIds.map(encryptedVideoId => ({ encryptedVideoId }));
